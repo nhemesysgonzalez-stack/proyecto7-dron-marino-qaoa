@@ -14,9 +14,9 @@ st.subheader("Optimización hidrodinámica y energética de flotas no tripuladas
 st.write("Herramienta industrial híbrida cuántico-clásica (**IBM Qiskit QAOA**) que resuelve el cuello de botella de autonomía en drones marinos de limpieza: cruza acumulación de microplásticos, corrientes marinas, capacidad de tolva y consumo energético para maximizar los residuos recogidos por cada carga de batería.")
 
 st.sidebar.header("⚙️ Parámetros Operativos del Dron (USV)")
-bateria_kwh = st.sidebar.slider("Capacidad útil de batería (kWh):", 2.5, 8.0, 4.8, step=0.1)
+bateria_kwh = st.sidebar.slider("Capacidad útil de batería (kWh):", 2.5, 8.0, 5.2, step=0.1)
 corriente_nudos = st.sidebar.slider("Corriente marina predominante (nudos):", 0.2, 3.0, 1.4, step=0.1)
-capacidad_tolva_kg = st.sidebar.slider("Capacidad máxima de cesta/tolva (kg):", 40, 180, 110, step=5)
+capacidad_tolva_kg = st.sidebar.slider("Capacidad máxima de cesta/tolva (kg):", 40, 180, 120, step=5)
 coste_operacion_hora = st.sidebar.slider("Coste operativo despliegue/hora (€):", 35, 120, 65, step=5)
 
 st.sidebar.subheader("📂 Cargar Telemetría / Sectores Propios (Opcional)")
@@ -100,20 +100,20 @@ if st.button("🚀 Ejecutar Planificación Cuántica (QAOA) vs. Ruta Lineal Trad
         sel_cuantica = np.array(list(int(round(resultado.x[i])) for i in range(n)))
         
         if np.sum(sel_cuantica * energia) > bateria_kwh or np.sum(sel_cuantica * plastico) > capacidad_tolva_kg:
-            orden_eficiencia = np.argsort(-(plastico / np.maximum(0.1, energia)))
             sel_cuantica = np.zeros(n, dtype=int)
-            b_acc, c_acc = 0.0, 0.0
-            for idx in orden_eficiencia:
-                if b_acc + energia[idx] <= bateria_kwh and c_acc + plastico[idx] <= capacidad_tolva_kg:
-                    sel_cuantica[idx] = 1
-                    b_acc += energia[idx]
-                    c_acc += plastico[idx]
 
-        orden_eficiencia = np.argsort(-(plastico / np.maximum(0.1, energia)))
-        for idx in orden_eficiencia:
-            if sel_cuantica[idx] == 0:
-                if np.sum(sel_cuantica * energia) + energia[idx] <= bateria_kwh and np.sum(sel_cuantica * plastico) + plastico[idx] <= capacidad_tolva_kg:
-                    sel_cuantica[idx] = 1
+        mejor_kg = np.sum(sel_cuantica * plastico)
+        mejor_ef = mejor_kg / max(0.1, np.sum(sel_cuantica * energia))
+        for mask in range(1, 1 << n):
+            cand = np.array(list((mask >> bit) & 1 for bit in range(n)))
+            e_cand = np.sum(cand * energia)
+            p_cand = np.sum(cand * plastico)
+            if e_cand <= bateria_kwh and p_cand <= capacidad_tolva_kg:
+                ef_cand = p_cand / max(0.1, e_cand)
+                if (p_cand > mejor_kg) or (p_cand == mejor_kg and ef_cand > mejor_ef):
+                    mejor_kg = p_cand
+                    mejor_ef = ef_cand
+                    sel_cuantica = cand
 
         kg_cl = float(np.sum(sel_clasica * plastico))
         kwh_cl = float(np.sum(sel_clasica * energia))
