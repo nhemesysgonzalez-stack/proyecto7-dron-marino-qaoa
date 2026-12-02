@@ -77,7 +77,7 @@ if st.button("🚀 Ejecutar Planificación Cuántica (QAOA) vs. Ruta Lineal Trad
         for i in range(n):
             qp.binary_var(name=f"z_{i}")
             
-        penalizacion_bat = 42.0
+        penalizacion_bat = 18.0
         penalizacion_carga = 0.65
         linear = {}
         quadratic = {}
