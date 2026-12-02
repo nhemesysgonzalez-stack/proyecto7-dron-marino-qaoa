@@ -34,7 +34,7 @@ datos_base = pd.DataFrame({
         "Z5: Puerto Deportivo y Marina",
         "Z6: Zona Fondeo y Canal Acceso"
     ],
-    "Microplasticos_kg":,
+    "Microplasticos_kg": list((28, 45, 19, 32, 24, 38)),
     "Consumo_Base_kWh": [0.85, 1.35, 0.70, 1.65, 0.80, 1.45],
     "Factor_Exposicion_Corriente": [0.4, 1.2, 0.3, 1.8, 0.5, 1.5],
     "Tiempo_Barrido_h": [0.8, 1.2, 0.7, 1.4, 0.8, 1.3]
