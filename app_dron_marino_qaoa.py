@@ -83,7 +83,8 @@ if st.button("🚀 Ejecutar Planificación Cuántica (QAOA) vs. Ruta Lineal Trad
         quadratic = {}
         for i in range(n):
             linear[f"z_{i}"] = (
-                -float(plastico[i])
+                -8.0 * float(plastico[i])
+
                 + penalizacion_bat * (energia[i]**2 - 2 * bateria_kwh * energia[i])
                 + penalizacion_carga * (plastico[i]**2 - 2 * capacidad_tolva_kg * plastico[i])
             )
