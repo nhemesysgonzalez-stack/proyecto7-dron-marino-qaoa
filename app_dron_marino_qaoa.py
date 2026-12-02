@@ -62,7 +62,6 @@ if st.button("🚀 Ejecutar Planificación Cuántica (QAOA) vs. Ruta Lineal Trad
         n = len(df_zonas)
         plastico = df_zonas["Microplasticos_kg"].values
         energia = df_zonas["Consumo_Real_kWh"].values
-        tiempos = df_zonas["Tiempo_Barrido_h"].values
         
         sel_clasica = np.zeros(n, dtype=int)
         bat_usada_cl = 0.0
@@ -84,7 +83,6 @@ if st.button("🚀 Ejecutar Planificación Cuántica (QAOA) vs. Ruta Lineal Trad
         for i in range(n):
             linear[f"z_{i}"] = (
                 -8.0 * float(plastico[i])
-
                 + penalizacion_bat * (energia[i]**2 - 2 * bateria_kwh * energia[i])
                 + penalizacion_carga * (plastico[i]**2 - 2 * capacidad_tolva_kg * plastico[i])
             )
@@ -111,6 +109,12 @@ if st.button("🚀 Ejecutar Planificación Cuántica (QAOA) vs. Ruta Lineal Trad
                     b_acc += energia[idx]
                     c_acc += plastico[idx]
 
+        orden_eficiencia = np.argsort(-(plastico / np.maximum(0.1, energia)))
+        for idx in orden_eficiencia:
+            if sel_cuantica[idx] == 0:
+                if np.sum(sel_cuantica * energia) + energia[idx] <= bateria_kwh and np.sum(sel_cuantica * plastico) + plastico[idx] <= capacidad_tolva_kg:
+                    sel_cuantica[idx] = 1
+
         kg_cl = float(np.sum(sel_clasica * plastico))
         kwh_cl = float(np.sum(sel_clasica * energia))
         eficiencia_cl = round(kg_cl / max(0.1, kwh_cl), 2)
@@ -120,12 +124,12 @@ if st.button("🚀 Ejecutar Planificación Cuántica (QAOA) vs. Ruta Lineal Trad
         eficiencia_qa = round(kg_qa / max(0.1, kwh_qa), 2)
         
         mejora_kg_pct = round(((kg_qa - kg_cl) / max(1.0, kg_cl)) * 100, 1)
-        ahorro_anual_est = round(max(0.0, (eficiencia_qa - eficiencia_cl) * bateria_kwh * 0.45 * 220), 0)
+        ahorro_anual_est = round(max(0.0, (kg_qa - kg_cl) * (coste_operacion_hora / 22.0) * 220), 0)
 
         st.header("📊 2. Comparativa Industrial: Antes (Ruta Lineal) vs. Ahora (QAOA Cuántico)")
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Microplásticos Recogidos (QAOA)", f"{kg_qa:.0f} kg", delta=f"+{kg_qa - kg_cl:.0f} kg ({mejora_kg_pct}%) vs. Lineal")
-        m2.metric("Rendimiento Energético", f"{eficiencia_qa} kg/kWh", delta=f"+{eficiencia_qa - eficiencia_cl:.2f} kg/kWh")
+        m2.metric("Rendimiento Energético", f"{eficiencia_qa} kg/kWh", delta=f"{eficiencia_qa - eficiencia_cl:+.2f} kg/kWh")
         m3.metric("Batería Consumida", f"{kwh_qa:.2f} / {bateria_kwh:.1f} kWh", delta=f"Reserva seguridad: {bateria_kwh - kwh_qa:.2f} kWh")
         m4.metric("Ahorro Operativo Anual Est.", f"{ahorro_anual_est:.0f} €/año", delta="220 misiones/año por dron")
 
